@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String            @id @default(uuid())
+  name        String
+  email       String            @unique
+  password    String
+  memberships Membership[]
+  tasks       Task[]            @relation("CreatedTasks")
+  taskAssignments TaskAssignment[]
+  shiftAssignments ShiftAssignment[]
+  createdAt   DateTime          @default(now())
+}
+
+model Club {
+  id          String        @id @default(uuid())
+  name        String
+  description String?
+  memberships Membership[]
+  roles       Role[]
+  tasks       Task[]
+  shifts      Shift[]
+  createdAt   DateTime      @default(now())
+}
+
+model Membership {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  club      Club     @relation(fields: [clubId], references: [id])
+  clubId    String
+  role      Role     @relation(fields: [roleId], references: [id])
+  roleId    String
+  joinedAt  DateTime @default(now())
+
+  @@unique([userId, clubId])
+}
+
+model Role {
+  id          String        @id @default(uuid())
+  name        String
+  club        Club          @relation(fields: [clubId], references: [id])
+  clubId      String
+  memberships Membership[]
+  createdAt   DateTime      @default(now())
+}
+
+model Task {
+  id          String      @id @default(uuid())
+  title       String
+  description String?
+  club        Club        @relation(fields: [clubId], references: [id])
+  clubId      String
+  createdBy   User        @relation("CreatedTasks", fields: [createdById], references: [id])
+  createdById String
+  assignments TaskAssignment[]
+  dueDate     DateTime?
+  createdAt   DateTime    @default(now())
+}
+
+model TaskAssignment {
+  id       String  @id @default(uuid())
+  task     Task    @relation(fields: [taskId], references: [id])
+  taskId   String
+  user     User    @relation(fields: [userId], references: [id])
+  userId   String
+  status   String  @default("pending")
+}
+
+model Shift {
+  id        String   @id @default(uuid())
+  date      DateTime
+  startTime String
+  endTime   String
+  location  String
+  club      Club     @relation(fields: [clubId], references: [id])
+  clubId    String
+  assignments ShiftAssignment[]
+  createdAt DateTime @default(now())
+}
+
+model ShiftAssignment {
+  id      String  @id @default(uuid())
+  shift   Shift   @relation(fields: [shiftId], references: [id])
+  shiftId String
+  user    User    @relation(fields: [userId], references: [id])
+  userId  String
+  status  String  @default("assigned")
+}
